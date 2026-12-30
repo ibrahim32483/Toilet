@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f2">
+    <meta name="description" content="Finde öffentliche Toiletten in Hamburg. Mit Karte, Preisen, Öffnungszeiten und Informationen zur Barrierefreiheit.">
+    <title>Toilettenfinder Hamburg — Gute Wege, gute Orte</title>
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://tile.openstreetmap.org">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="#" aria-label="Toilettenfinder Hamburg – Startseite">
+            <span class="brand-icon" aria-hidden="true">⌖</span>
+            <span>hamburg<span class="brand-dot">.</span>finde</span>
+        </a>
+        <div class="topbar-actions">
+            <span class="topbar-note"><span class="live-dot"></span> Für ganz Hamburg</span>
+            <button type="button" class="theme-button" id="themeToggle" aria-label="Dark Mode einschalten" aria-pressed="false">☾</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="intro">
+            <div class="intro-copy">
+                <p class="eyebrow">Gute Wege, gute Orte</p>
+                <h1>Ein stilles Örtchen?<br><span>Ganz in deiner Nähe.</span></h1>
+                <p class="intro-text">Finde öffentliche Toiletten in Hamburg – mit Infos zu Kosten, Öffnungszeiten und Zugänglichkeit.</p>
+            </div>
+            <div class="intro-stats" aria-live="polite">
+                <div class="stat-item">
+                    <span class="stat-number" id="totalCount">—</span>
+                    <span class="stat-label">Toiletten gesamt</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="freeCount">—</span>
+                    <span class="stat-label">Kostenlos</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="accessibleCount">—</span>
+                    <span class="stat-label">Barrierefrei</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="toolbar" aria-label="Toiletten suchen und filtern">
+            <label class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" id="search" placeholder="Stadtteil, Straße oder Ort suchen" autocomplete="off">
+            </label>
+            <label class="select-wrap">
+                <span class="sr-only">Kosten</span>
+                <select id="priceFilter">
+                    <option value="all">Alle Preise</option>
+                    <option value="free">Kostenlos</option>
+                    <option value="paid">Kostenpflichtig</option>
+                </select>
+            </label>
+            <label class="select-wrap">
+                <span class="sr-only">Öffnungszeiten</span>
+                <select id="hoursFilter">
+                    <option value="all">Alle Öffnungszeiten</option>
+                    <option value="open">Jetzt geöffnet</option>
+                    <option value="known">Öffnungszeiten angegeben</option>
+                </select>
+            </label>
+            <label class="select-wrap">
+                <span class="sr-only">Barrierefreiheit</span>
+                <select id="accessFilter">
+                    <option value="all">Alle Zugänge</option>
+                    <option value="yes">Barrierefrei</option>
+                    <option value="no">Nicht barrierefrei</option>
+                </select>
+            </label>
+            <label class="check-filter">
+                <input type="checkbox" id="hours24Filter">
+                <span>24 Stunden</span>
+            </label>
+            <label class="check-filter">
+                <input type="checkbox" id="changingFilter">
+                <span>Wickeltisch</span>
+            </label>
+            <label class="check-filter">
+                <input type="checkbox" id="favoritesFilter">
+                <span>Favoriten</span>
+            </label>
+            <button type="button" class="location-button" id="locationButton">
+                <span aria-hidden="true">◎</span> In meiner Nähe
+            </button>
+        </section>
+
+        <div class="notice-row">
+            <p id="statusMessage" role="status">Toiletten für Hamburg werden geladen …</p>
+            <button type="button" class="text-button" id="resetButton">Filter zurücksetzen</button>
+        </div>
+
+        <div class="mobile-view-switch" role="group" aria-label="Ansicht wählen">
+            <button type="button" data-view="map" aria-pressed="true">Karte</button>
+            <button type="button" data-view="list" aria-pressed="false">Liste</button>
+        </div>
+
+        <section class="explorer view-map" id="explorer" aria-label="Karte und Toilettenliste">
+            <div class="map-panel">
+                <div id="map" aria-label="Karte mit Toilettenstandorten in Hamburg"></div>
+                <div class="map-legend">
+                    <span class="legend-dot legend-paid"></span> Kostenpflichtig
+                    <span class="legend-dot legend-free"></span> Kostenlos
+                    <span class="legend-dot legend-unknown"></span> Unbekannt
+                </div>
+                <button type="button" class="map-locate" id="mapLocate" aria-label="Karte auf ganz Hamburg zurücksetzen">↗</button>
+            </div>
+
+            <aside class="results-panel">
+                <div class="results-heading">
+                    <div>
+                        <p class="eyebrow">Deine Auswahl</p>
+                        <h2>Toiletten in Hamburg</h2>
+                    </div>
+                    <span class="count-pill" id="listCount">0</span>
+                </div>
+                <div id="toiletList" class="toilet-list" aria-live="polite"></div>
+                <div class="data-note">
+                    <span aria-hidden="true">ⓘ</span>
+                    <p>
+                        Die Karte verbindet OpenStreetMap mit 44 offiziellen WC-Anlagen mit Trinkbrunnen
+                        (Datenstand 23.01.2026) aus dem
+                        <a href="https://suche.transparenz.hamburg.de/dataset/wc-anlagen-mit-trinkbrunnen-hamburg4.rdf" target="_blank" rel="noopener noreferrer">Open-Data-Portal Hamburg</a>.
+                        © Freie und Hansestadt Hamburg, BUKEA · Datenlizenz Deutschland – Namensnennung 2.0.
+                        Weitere Standorte und ergänzende Angaben findest du im
+                        <a href="https://www.hamburg.de/iason/apps/oeffentliche-toiletten/" target="_blank" rel="noopener noreferrer">offiziellen Toilettenführer Hamburg</a>.
+                        Öffnungszeiten und Live-Verfügbarkeit sind nicht für alle Orte verfügbar.
+                    </p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <footer>
+        <span>Mit ♥ für Hamburg gemacht</span>
+        <span>Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>-Mitwirkende</span>
+    </footer>
+
+    <dialog class="report-dialog" id="reportDialog">
+        <form method="dialog" class="report-content">
+            <div class="report-heading">
+                <div>
+                    <p class="eyebrow">Daten helfen besser zu machen</p>
+                    <h2>Angabe melden</h2>
+                </div>
+                <button type="button" class="dialog-close" id="closeReportButton" aria-label="Dialog schließen">×</button>
+            </div>
+            <p class="report-place" id="reportPlace"></p>
+            <label class="report-label" for="reportField">Was stimmt nicht?</label>
+            <select id="reportField">
+                <option value="Preis">Preis</option>
+                <option value="Öffnungszeiten">Öffnungszeiten</option>
+                <option value="Preis und Öffnungszeiten">Preis und Öffnungszeiten</option>
+                <option value="Sonstiges">Sonstiges</option>
+            </select>
+            <label class="report-label" for="reportText">Dein Hinweis</label>
+            <textarea id="reportText" rows="3" placeholder="Was sollte geändert werden?" required></textarea>
+            <p class="report-hint">Der Hinweis wird nicht automatisch übertragen. Der Text wird kopiert; füge ihn anschließend in die OSM-Notiz ein.</p>
+            <div class="report-actions">
+                <button type="button" class="secondary-button" id="copyReportButton">Hinweis kopieren</button>
+                <a class="location-button report-osm-link" id="reportOsmLink" target="_blank" rel="noopener noreferrer">In OpenStreetMap melden ↗</a>
+            </div>
+            <p class="report-status" id="reportStatus" role="status"></p>
+        </form>
+    </dialog>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
